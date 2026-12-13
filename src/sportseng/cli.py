@@ -8,7 +8,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from sportseng.collector import get_team_stats
-from sportseng.dora import compute_dora, DORAReport
+from sportseng.dora import DORAReport, compute_dora
 
 app = typer.Typer(name="sports-eng", help="DORA metrics for sports teams.")
 console = Console()
@@ -21,14 +21,16 @@ def _render_report(report: DORAReport) -> None:
     color = BAND_COLORS.get(report.overall_band, "white")
     emoji = BAND_EMOJI.get(report.overall_band, "")
 
-    console.print(Panel.fit(
-        f"Overall DORA band: [{color}]{report.overall_band}[/{color}] {emoji}\n"
-        f"Win rate: [bold]{report.win_rate}%[/bold]\n\n"
-        f"[dim italic]{report.engineering_verdict}[/dim italic]",
-        title=f"DORA Report — {report.team}",
-        border_style=color,
-        padding=(1, 2),
-    ))
+    console.print(
+        Panel.fit(
+            f"Overall DORA band: [{color}]{report.overall_band}[/{color}] {emoji}\n"
+            f"Win rate: [bold]{report.win_rate}%[/bold]\n\n"
+            f"[dim italic]{report.engineering_verdict}[/dim italic]",
+            title=f"DORA Report — {report.team}",
+            border_style=color,
+            padding=(1, 2),
+        )
+    )
 
     table = Table(border_style="dim", show_header=True)
     table.add_column("DORA Metric", style="bold")
@@ -37,14 +39,25 @@ def _render_report(report: DORAReport) -> None:
     table.add_column("Band", justify="center")
 
     metrics = [
-        ("Deployment Frequency", report.deployment_frequency_label,
-         f"{report.deployment_frequency:.1f}", report.deployment_frequency_band),
-        ("Lead Time", report.lead_time_label,
-         f"{report.lead_time:.1f}s" if report.lead_time > 0 else "N/A", report.lead_time_band),
-        ("Change Failure Rate", report.change_failure_rate_label,
-         f"{report.change_failure_rate:.1f}%", report.change_failure_rate_band),
-        ("MTTR", report.mttr_label,
-         f"{report.mttr:.1f}%", report.mttr_band),
+        (
+            "Deployment Frequency",
+            report.deployment_frequency_label,
+            f"{report.deployment_frequency:.1f}",
+            report.deployment_frequency_band,
+        ),
+        (
+            "Lead Time",
+            report.lead_time_label,
+            f"{report.lead_time:.1f}s" if report.lead_time > 0 else "N/A",
+            report.lead_time_band,
+        ),
+        (
+            "Change Failure Rate",
+            report.change_failure_rate_label,
+            f"{report.change_failure_rate:.1f}%",
+            report.change_failure_rate_band,
+        ),
+        ("MTTR", report.mttr_label, f"{report.mttr:.1f}%", report.mttr_band),
     ]
 
     for metric, label, value, band in metrics:
@@ -115,7 +128,10 @@ def elite_check(
     dora = compute_dora(stats)
     is_elite = dora.overall_band == "ELITE"
     color = "green" if is_elite else "red"
-    console.print(f"\n[{color}]{'✓ ELITE DORA performer' if is_elite else '✗ Not yet elite'}[/{color}] — {dora.team}\n")
+    console.print(
+        f"\n[{color}]{'✓ ELITE DORA performer' if is_elite else '✗ Not yet elite'}[/{color}] — "
+        f"{dora.team}\n"
+    )
     console.print(f"  [dim]{dora.engineering_verdict}[/dim]\n")
 
 
