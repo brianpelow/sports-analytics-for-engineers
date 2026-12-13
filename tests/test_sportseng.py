@@ -1,16 +1,24 @@
 """Tests for sports-analytics-for-engineers."""
 
 from sportseng.collector import TeamStats, _mock_stats
-from sportseng.dora import compute_dora, DORAReport, DORA_BANDS
+from sportseng.dora import DORA_BANDS, DORAReport, compute_dora
 
 
 def make_team(**kwargs) -> TeamStats:
-    defaults = dict(
-        team="Test Team", sport="nba", wins=40, losses=25,
-        points_per_game=115.0, points_allowed_per_game=112.0,
-        turnover_rate=13.0, possession_seconds=14.5,
-        comeback_wins=6, total_games=65, avg_margin=3.0, streak="W2",
-    )
+    defaults = {
+        "team": "Test Team",
+        "sport": "nba",
+        "wins": 40,
+        "losses": 25,
+        "points_per_game": 115.0,
+        "points_allowed_per_game": 112.0,
+        "turnover_rate": 13.0,
+        "possession_seconds": 14.5,
+        "comeback_wins": 6,
+        "total_games": 65,
+        "avg_margin": 3.0,
+        "streak": "W2",
+    }
     defaults.update(kwargs)
     return TeamStats(**defaults)
 
