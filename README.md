@@ -18,7 +18,7 @@ DORA metrics measure software delivery performance. But what if we applied them 
 ## Usage
 
 ```bash
-pip install sports-analytics-for-engineers
+pip install git+https://github.com/brianpelow/sports-analytics-for-engineers
 
 sports-eng report --team "Golden State Warriors" --sport nba
 sports-eng report --team "Manchester City" --sport epl
