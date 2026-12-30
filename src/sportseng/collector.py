@@ -1,10 +1,15 @@
-"""Sports data collector — ESPN public API with mock fallback."""
+"""Illustrative team stats.
+
+These numbers are made up to show the mapping from sport to DORA metrics. They are
+not a season's real figures. An earlier version called a public sports API, but its
+team list carries no turnover, possession or comeback figures, so every live report
+was built mostly from zeros.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-
-import httpx
+from typing import Any
 
 
 @dataclass
@@ -25,14 +30,7 @@ class TeamStats:
     streak: str = ""
 
 
-ESPN_SPORT_MAP = {
-    "nba": "basketball/nba",
-    "nfl": "football/nfl",
-    "epl": "soccer/eng.1",
-    "mlb": "baseball/mlb",
-}
-
-MOCK_TEAMS: dict[str, dict] = {
+SAMPLE_TEAMS: dict[str, dict[str, Any]] = {
     "warriors": {
         "team": "Golden State Warriors",
         "sport": "nba",
@@ -120,66 +118,22 @@ MOCK_TEAMS: dict[str, dict] = {
 }
 
 
+class UnknownTeam(ValueError):
+    """The team is not in the sample data."""
+
+
+def available_teams(sport: str | None = None) -> list[str]:
+    """Full names of the teams in the sample data, optionally for one sport."""
+    return sorted(
+        str(v["team"]) for v in SAMPLE_TEAMS.values() if sport is None or v["sport"] == sport
+    )
+
+
 def get_team_stats(team: str, sport: str) -> TeamStats:
-    """Fetch team stats — tries ESPN API, falls back to mock data."""
-    stats = _try_espn(team, sport)
-    if stats:
-        return stats
-    return _mock_stats(team, sport)
-
-
-def _try_espn(team: str, sport: str) -> TeamStats | None:
-    sport_path = ESPN_SPORT_MAP.get(sport.lower())
-    if not sport_path:
-        return None
-    try:
-        with httpx.Client(timeout=10) as client:
-            r = client.get(
-                f"https://site.api.espn.com/apis/site/v2/sports/{sport_path}/teams",
-                params={"limit": 100},
-            )
-            if r.status_code != 200:
-                return None
-            teams = r.json().get("sports", [{}])[0].get("leagues", [{}])[0].get("teams", [])
-            for t in teams:
-                name = t.get("team", {}).get("displayName", "").lower()
-                if team.lower() in name or name in team.lower():
-                    return _parse_espn_team(t.get("team", {}), sport)
-    except (httpx.HTTPError, ValueError, KeyError, IndexError) as e:
-        print(f"[collector] team lookup failed: {e}")
-    return None
-
-
-def _parse_espn_team(data: dict, sport: str) -> TeamStats:
-    record = data.get("record", {}).get("items", [{}])[0].get("stats", [])
-    stat_map = {s.get("name"): s.get("value", 0) for s in record}
-    return TeamStats(
-        team=data.get("displayName", "Unknown"),
-        sport=sport,
-        wins=int(stat_map.get("wins", 0)),
-        losses=int(stat_map.get("losses", 0)),
-        points_per_game=float(stat_map.get("pointsPerGame", 100.0)),
-        points_allowed_per_game=float(stat_map.get("oppPointsPerGame", 100.0)),
-        total_games=int(stat_map.get("gamesPlayed", 0)),
-    )
-
-
-def _mock_stats(team: str, sport: str) -> TeamStats:
-    key = team.lower()
-    for k, v in MOCK_TEAMS.items():
-        if k in key or key in k:
-            return TeamStats(**v)
-    return TeamStats(
-        team=team,
-        sport=sport,
-        wins=40,
-        losses=25,
-        points_per_game=108.0,
-        points_allowed_per_game=107.0,
-        turnover_rate=14.0,
-        possession_seconds=15.0,
-        comeback_wins=6,
-        total_games=65,
-        avg_margin=1.0,
-        streak="W1",
-    )
+    """Return the sample stats for a team, or raise UnknownTeam."""
+    wanted, sport = team.strip().lower(), sport.lower()
+    for key, stats in SAMPLE_TEAMS.items():
+        if stats["sport"] == sport and wanted and (key in wanted or wanted in stats["team"].lower()):
+            return TeamStats(**stats)
+    known = ", ".join(available_teams(sport)) or "none"
+    raise UnknownTeam(f"no sample data for '{team}' in {sport}. Teams available: {known}")

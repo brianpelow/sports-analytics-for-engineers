@@ -1,3 +1,5 @@
-﻿# Architecture Decision Records
+# Architecture decision records
 
-This directory contains ADRs for sports-analytics-for-engineers.
+| Record | Decision |
+|--------|----------|
+| [0001](./0001-sample-figures-only-and-labelled.md) | Sample figures only, and labelled |
