@@ -1,6 +1,8 @@
 """Tests for sports-analytics-for-engineers."""
 
-from sportseng.collector import TeamStats, _mock_stats
+import pytest
+
+from sportseng.collector import TeamStats, UnknownTeam, get_team_stats
 from sportseng.dora import DORA_BANDS, DORAReport, compute_dora
 
 
@@ -70,14 +72,18 @@ def test_win_rate_calculated() -> None:
     assert abs(report.win_rate - 76.9) < 1.0
 
 
-def test_mock_stats_fallback() -> None:
-    stats = _mock_stats("unknown team", "nba")
-    assert stats.team == "unknown team"
-    assert stats.wins > 0
+def test_unknown_team_is_an_error_not_an_invented_record() -> None:
+    with pytest.raises(UnknownTeam, match="Boston Celtics"):
+        get_team_stats("unknown team", "nba")
 
 
-def test_mock_celtics() -> None:
-    stats = _mock_stats("celtics", "nba")
+def test_team_must_match_its_sport() -> None:
+    with pytest.raises(UnknownTeam):
+        get_team_stats("Chiefs", "nba")
+
+
+def test_sample_celtics() -> None:
+    stats = get_team_stats("celtics", "nba")
     assert "Celtics" in stats.team
     assert stats.wins > 40
 

@@ -7,7 +7,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from sportseng.collector import get_team_stats
+from sportseng.collector import TeamStats, UnknownTeam, get_team_stats
 from sportseng.dora import DORAReport, compute_dora
 
 app = typer.Typer(name="sports-eng", help="DORA metrics for sports teams.")
@@ -15,6 +15,17 @@ console = Console()
 
 BAND_COLORS = {"ELITE": "green", "HIGH": "cyan", "MEDIUM": "yellow", "LOW": "red"}
 BAND_EMOJI = {"ELITE": "🚀", "HIGH": "✅", "MEDIUM": "⚠️", "LOW": "🔴"}
+
+
+SAMPLE_NOTE = "[dim]Illustrative sample figures, not real season statistics.[/dim]"
+
+
+def _stats(team: str, sport: str) -> TeamStats:
+    try:
+        return get_team_stats(team, sport)
+    except UnknownTeam as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
 
 
 def _render_report(report: DORAReport) -> None:
@@ -57,7 +68,7 @@ def _render_report(report: DORAReport) -> None:
             f"{report.change_failure_rate:.1f}%",
             report.change_failure_rate_band,
         ),
-        ("MTTR", report.mttr_label, f"{report.mttr:.1f}%", report.mttr_band),
+        ("Failed Deployment Recovery", report.mttr_label, f"{report.mttr:.1f}%", report.mttr_band),
     ]
 
     for metric, label, value, band in metrics:
@@ -73,10 +84,10 @@ def report(
     sport: str = typer.Option("nba", "--sport", "-s", help="Sport: nba/nfl/epl/mlb"),
 ) -> None:
     """Generate a DORA metrics report for a sports team."""
-    console.print(f"\n[dim]Fetching stats for [cyan]{team}[/cyan]...[/dim]\n")
-    stats = get_team_stats(team, sport)
+    stats = _stats(team, sport)
     dora = compute_dora(stats)
     _render_report(dora)
+    console.print(SAMPLE_NOTE)
 
 
 @app.command("compare")
@@ -86,10 +97,8 @@ def compare(
     sport: str = typer.Option("nba", "--sport", "-s"),
 ) -> None:
     """Compare DORA metrics between two teams."""
-    console.print(f"\n[dim]Comparing [cyan]{team1}[/cyan] vs [cyan]{team2}[/cyan]...[/dim]\n")
-
-    stats1 = get_team_stats(team1, sport)
-    stats2 = get_team_stats(team2, sport)
+    stats1 = _stats(team1, sport)
+    stats2 = _stats(team2, sport)
     dora1 = compute_dora(stats1)
     dora2 = compute_dora(stats2)
 
@@ -104,7 +113,7 @@ def compare(
         ("Deployment Frequency", dora1.deployment_frequency_band, dora2.deployment_frequency_band),
         ("Lead Time", dora1.lead_time_band, dora2.lead_time_band),
         ("Change Failure Rate", dora1.change_failure_rate_band, dora2.change_failure_rate_band),
-        ("MTTR", dora1.mttr_band, dora2.mttr_band),
+        ("Failed Deployment Recovery", dora1.mttr_band, dora2.mttr_band),
         ("Overall", dora1.overall_band, dora2.overall_band),
     ]
 
@@ -116,6 +125,7 @@ def compare(
         table.add_row(metric, f"[{c1}]{b1}{winner1}[/{c1}]", f"[{c2}]{b2}{winner2}[/{c2}]")
 
     console.print(table)
+    console.print(SAMPLE_NOTE)
 
 
 @app.command("elite-check")
@@ -124,7 +134,7 @@ def elite_check(
     sport: str = typer.Option("nba", "--sport", "-s"),
 ) -> None:
     """Check if a team meets elite DORA band criteria."""
-    stats = get_team_stats(team, sport)
+    stats = _stats(team, sport)
     dora = compute_dora(stats)
     is_elite = dora.overall_band == "ELITE"
     color = "green" if is_elite else "red"
@@ -133,6 +143,7 @@ def elite_check(
         f"{dora.team}\n"
     )
     console.print(f"  [dim]{dora.engineering_verdict}[/dim]\n")
+    console.print(SAMPLE_NOTE)
 
 
 if __name__ == "__main__":
